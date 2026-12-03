@@ -11,7 +11,7 @@ P = cell2mat(pozymiai_tinklo_mokymui);
 % Correct answers: 10 digits, 5 rows for training
 T = [eye(10), eye(10), eye(10), eye(10), eye(10)];
 % RBF network: number of neurons reduced from 13 to 8, sigma = 1
-tinklas = newrb(P,T,0,1,2000);
+tinklas = newrb(P,T,0,1,10);
 
 %% Test of the network on training row 2
 P2 = P(:,11:20);
