@@ -1,0 +1,141 @@
+close all
+clear all
+clc
+%% raidžių pavyzdžių nuskaitymas ir požymių skaičiavimas
+%% read the image with hand-written characters
+pavadinimas = 'train2_data.jpg';
+pozymiai_tinklo_mokymui = pozymiai_raidems_atpazinti(pavadinimas, 10);
+%% Atpažintuvo kūrimas
+%% Development of character recognizer
+% požymiai iš celių masyvo perkeliami į matricą
+% take the features from cell-type variable and save into a matrix-type variable
+P = cell2mat(pozymiai_tinklo_mokymui);
+% sukuriama teisingų atsakymų matrica: 10 skaitmenų, 10 eilučių mokymui
+% create the matrices of correct answers for each line (number of matrices = number of symbol lines)
+T = [eye(10), eye(10), eye(10), eye(10), eye(10), eye(10), eye(10), eye(10), eye(10), eye(10)];
+% sukuriamas SBF tinklas duotiems P ir T sąryšiams
+% create an RBF network for classification with 10 neurons, and sigma = 1
+tinklas = newrb(P,T,0,1,10);
+
+%% Tinklo patikra | Test of the network (recognizer)
+% skaičiuojamas tinklo išėjimas nežinomiems požymiams
+% estimate output of the network for unknown symbols (row, that were not used during training)
+P2 = P(:,11:20);
+Y2 = sim(tinklas, P2);
+% ieškoma, kuriame išėjime gauta didžiausia reikšmė
+% find which neural network output gives maximum value
+[a2, b2] = max(Y2);
+%% Rezultato atvaizdavimas
+%% Visualize result
+% apskaičiuosime raidžių skaičių - požymių P2 stulpelių skaičių
+% calculate the total number of symbols in the row
+raidziu_sk = size(P2,2);
+% rezultatą saugosime kintamajame 'atsakymas'
+% we will save the result in variable 'atsakymas'
+atsakymas = [];
+for k = 1:raidziu_sk
+    switch b2(k)
+        case 1
+            % the symbol here should be the same as written first symbol in your image
+            atsakymas = [atsakymas, '0'];
+        case 2
+            atsakymas = [atsakymas, '1'];
+        case 3
+            atsakymas = [atsakymas, '2'];
+        case 4
+            atsakymas = [atsakymas, '3'];
+        case 5
+            atsakymas = [atsakymas, '4'];
+        case 6
+            atsakymas = [atsakymas, '5'];
+        case 7
+            atsakymas = [atsakymas, '6'];
+        case 8
+            atsakymas = [atsakymas, '7'];
+        case 9
+            atsakymas = [atsakymas, '8'];
+        case 10
+            atsakymas = [atsakymas, '9'];
+    end
+end
+% pateikime rezultatą komandiniame lange
+% show the result in command window
+disp(atsakymas)
+% % figure(7), text(0.1,0.5,atsakymas,'FontSize',38)
+%% testinio vaizdo požymių išskyrimas 
+%% Extract features of the test image
+pavadinimas = 'test2_data.jpg';
+pozymiai_patikrai = pozymiai_raidems_atpazinti(pavadinimas, 1);
+
+%% Raidžių atpažinimas
+%% Perform letter/symbol recognition
+% požymiai iš celių masyvo perkeliami į matricą
+% features from cell-variable are stored to matrix-variable
+P2 = cell2mat(pozymiai_patikrai);
+% skaičiuojamas tinklo išėjimas nežinomiems požymiams
+% estimating neuran network output for newly estimated features
+Y2 = sim(tinklas, P2);
+% ieškoma, kuriame išėjime gauta didžiausia reikšmė
+% searching which output gives maximum value
+[a2, b2] = max(Y2);
+%% Rezultato atvaizdavimas | Visualization of result
+% apskaičiuosime raidžių skaičių - požymių P2 stulpelių skaičių
+% calculating number of symbols - number of columns
+raidziu_sk = size(P2,2);
+% rezultatą saugosime kintamajame 'atsakymas'
+atsakymas = [];
+for k = 1:raidziu_sk
+    switch b2(k)
+        case 1
+            atsakymas = [atsakymas, '0'];
+        case 2
+            atsakymas = [atsakymas, '1'];
+        case 3
+            atsakymas = [atsakymas, '2'];
+        case 4
+            atsakymas = [atsakymas, '3'];
+        case 5
+            atsakymas = [atsakymas, '4'];
+        case 6
+            atsakymas = [atsakymas, '5'];
+        case 7
+            atsakymas = [atsakymas, '6'];
+        case 8
+            atsakymas = [atsakymas, '7'];
+        case 9
+            atsakymas = [atsakymas, '8'];
+        case 10
+            atsakymas = [atsakymas, '9'];
+    end
+end
+% pateikime rezultatą komandiniame lange
+% disp(atsakymas)
+figure(8), text(0.1,0.5,atsakymas,'FontSize',38), axis off, title('RBF')
+
+%% =====================================================================
+%% ADDITIONAL TASK: multilayer perceptron
+%% =====================================================================
+% fix the random generator so that results are repeatable
+rng(0);
+% create an MLP with one hidden layer of 20 neurons
+mlp = feedforwardnet(50);
+% use all training data for training (no validation/test split)
+mlp.divideFcn = 'dividetrain';
+% train the network (backpropagation) with the same P and T
+mlp = train(mlp, P, T);
+
+% list of symbols: index 1 -> '0', ..., 10 -> '9'
+symbols = '0123456789';
+
+%% MLP check on the 2nd training row
+Y_mlp = sim(mlp, P(:,11:20));
+[a_mlp, b_mlp] = max(Y_mlp);
+disp(['MLP, 2nd row: ', symbols(b_mlp)])
+
+%% MLP check on the test image
+% P2 still holds the test image features (from line 74)
+Y_mlp = sim(mlp, P2);
+[a_mlp, b_mlp] = max(Y_mlp);
+answer_mlp = symbols(b_mlp);
+disp(['MLP, test: ', answer_mlp])
+figure(9), text(0.1,0.5,answer_mlp,'FontSize',38), axis off, title('MLP')
